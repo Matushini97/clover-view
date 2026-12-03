@@ -115,11 +115,11 @@ Pre-commit (husky + lint-staged): авто-fix lint/формата по staged-�
 
 ## CI (GitHub Actions)
 
-| Workflow                      | Триггер                       | Что делает                                                                                                                                                            |
-| ----------------------------- | ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ci.yml`                      | `pull_request` → `main`       | Install → параллельно Lint, Typecheck, Unit tests, Build (lib + Storybook + `npm pack`), Visual tests; при падении — артефакты (coverage, скриншоты-диффы, trace)     |
-| `update-visual-snapshots.yml` | `workflow_dispatch` (вручную) | Пересъёмка эталонов скриншотов на ubuntu и коммит в выбранную ветку (`[skip ci]`)                                                                                     |
-| `beta-release.yml`            | `push` → `next` (+ dispatch)  | Guard'ы prerelease-состояния → проверки (lint/typecheck/unit/visual/build) → `changeset publish --tag beta --no-git-tag`. Без git-записей. Требует secret `NPM_TOKEN` |
+| Workflow                      | Триггер                       | Что делает                                                                                                                                                                                                                |
+| ----------------------------- | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ci.yml`                      | `pull_request` → `main`       | Install → параллельно Lint, Typecheck, Unit tests, Build (lib + Storybook + `npm pack`), Visual tests; при падении — артефакты (coverage, скриншоты-диффы, trace)                                                         |
+| `update-visual-snapshots.yml` | `workflow_dispatch` (вручную) | Пересъёмка эталонов скриншотов на ubuntu и коммит в выбранную ветку (`[skip ci]`)                                                                                                                                         |
+| `beta-release.yml`            | `push` → `next` (+ dispatch)  | Guard'ы prerelease-состояния → проверки (lint/typecheck/unit/visual/build) → `changeset publish --no-git-tag` (тег `beta` — из `pre.json`). Без git-записей, аутентификация — npm Trusted Publishing (OIDC), без секретов |
 
 Публикация пакета и деплой Storybook на обычном PR не выполняются.
 
@@ -151,6 +151,8 @@ npm run changeset                      # описать изменение
 npx changeset version                  # X.Y.Z-beta.N+1 (+ changelog)
 git commit -am "chore(release): X.Y.Z-beta.N+1" && git push   # → CI публикует
 ```
+
+**Первая публикация — вручную** (пакета ещё нет на npm для Trusted publisher): `git checkout next`, `npm ci && npm run build`, затем `npm login` и `npm publish --tag beta`; проверить `npm view @matushini97/clover-view-ui dist-tags`. Дальнейшие beta публикует CI через npm Trusted Publishing (OIDC, без секретов) — настройка Trusted publisher на npmjs.com: owner `Matushini97`, repo `clover-view`, workflow `beta-release.yml`.
 
 Установка beta: `npm install @matushini97/clover-view-ui@beta`. Без тега npm ставит стабильную `latest`.
 

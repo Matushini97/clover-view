@@ -40,10 +40,10 @@ Beta публикуется **из ветки `next`** — отдельной д
 
 Распределение ответственности:
 
-| Где выполняется                | Что                                                                                                                        |
-| ------------------------------ | -------------------------------------------------------------------------------------------------------------------------- |
-| Разработчик, локально в `next` | `changeset pre enter beta` (однократно), `npm run changeset`, **`changeset version`** + коммит версий                      |
-| CI, на push в `next`           | проверки (lint/typecheck/unit/visual/build) и **`changeset publish --tag beta --no-git-tag`** — без git-записей и без push |
+| Где выполняется                | Что                                                                                                                                                             |
+| ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Разработчик, локально в `next` | `changeset pre enter beta` (однократно), `npm run changeset`, **`changeset version`** + коммит версий                                                           |
+| CI, на push в `next`           | проверки (lint/typecheck/unit/visual/build) и **`changeset publish --no-git-tag`** (в pre-режиме тег `beta` берётся из `pre.json`) — без git-записей и без push |
 
 ### 1. Создание ветки `next` (однократно)
 
@@ -72,13 +72,43 @@ git push                 # push в next → CI публикует
 
 `changeset version` в prerelease-режиме увеличивает только prerelease-суффикс (`0.1.0-beta.0` → `0.1.0-beta.1`), потреблённые changesets переносятся в `.changeset/pre/` (нужны для финальной стабильной версии).
 
+### 3.1. Первая публикация (ручная, один раз)
+
+Пакета ещё нет на npm, а Trusted publisher настраивается только для существующего пакета — поэтому самую первую beta публикуем локально **вручную**, прямой командой npm (не `changeset publish`):
+
+```bash
+git fetch origin
+git checkout next && git pull     # ветка в prerelease-режиме, версия 0.1.0-beta.0
+npm ci
+npm run lint && npm run typecheck && npm run test -- --project=unit
+npm run build
+npm pack --dry-run                # убедиться, что в пакете только dist/ + README + package.json
+npm login                         # сеансовый web-login (2FA)
+npm publish --tag beta            # publishConfig.access=public уже в package.json; OTP — по запросу
+```
+
+После публикации — обязательно проверить dist-tags:
+
+```bash
+npm view @matushini97/clover-view-ui dist-tags
+# ожидается: { beta: '0.1.0-beta.0' }
+```
+
+Если npm дополнительно создал `latest`, указывающий на prerelease — **убрать его**, иначе `npm install @matushini97/clover-view-ui` начнёт ставить beta, а CI- guard в workflow будет блокировать публикации:
+
+```bash
+npm dist-tag rm @matushini97/clover-view-ui latest
+```
+
+Дальше настроить Trusted Publisher (см. раздел «Аутентификация npm») — и повторная публикация токеном/вручную не нужна: CI на push в `next` идемпотентно пропустит уже опубликованную `0.1.0-beta.0`.
+
 ### 4. Публикация (CI)
 
 Workflow на push в `next`:
 
-1. Guard'ы: есть `pre.json` с тегом `beta`; версия в `package.json` — prerelease с суффиксом `-beta`; нет неза-version'нутых changesets в `.changeset/*.md` (иначе — понятная ошибка с инструкцией);
+1. Guard'ы: есть `pre.json` с тегом `beta`; версия в `package.json` — prerelease с суффиксом `-beta`; нет неза-version'нутых changesets в `.changeset/*.md`; npm-тег `latest` не указывает на prerelease (иначе — понятная ошибка с инструкцией);
 2. проверки и сборка;
-3. `changeset publish --tag beta --no-git-tag` — публикует только непубликованные версии (идемпотентно), dist-tag `beta`, `latest` не затрагивается, git-операций нет (`permissions: contents: read`).
+3. `changeset publish --no-git-tag` — в prerelease-режиме публикует автоматически с npm-тегом из `pre.json` (`beta`; явный `--tag` в pre-режиме запрещён changesets); только непубликованные версии (идемпотентно), `latest` не затрагивается, git-операций нет; аутентификация — OIDC Trusted Publishing.
 
 Ручной запуск: Actions → **Beta release** → Run workflow (ветка `next`); опция `dry_run` — только проверки и tarball-артефакт.
 
@@ -89,6 +119,21 @@ npm install @matushini97/clover-view-ui@beta
 ```
 
 `npm install @matushini97/clover-view-ui` без тега продолжает ставить стабильную версию (`latest`).
+
+### 5.1. Проверка опубликованных версий и dist-tags
+
+```bash
+npm view @matushini97/clover-view-ui versions            # список версий
+npm view @matushini97/clover-view-ui dist-tags           # beta: X.Y.Z-beta.N; latest — только стабильная
+npm view @matushini97/clover-view-ui@beta version        # что реально ставит @beta
+npm dist-tag ls @matushini97/clover-view-ui              # то же в компактном виде
+```
+
+Контрольные утверждения:
+
+- `beta` всегда указывает на последнюю prerelease-версию из `next`;
+- `latest` либо отсутствует (до первого stable), либо указывает **только** на стабильную версию — prerelease в `latest` недопустим;
+- повторный запуск CI без новой версии: в логе «0 packages», новых версий не появляется.
 
 ### 6. Завершение prerelease → стабильный релиз
 
@@ -119,9 +164,28 @@ git push
 
 Beta-публикации идут с `--no-git-tag` (без git-тегов). Git-теги `@matushini97/clover-view-ui@<version>` и GitHub Releases создаются на stable-релизах.
 
-## Secrets
+## Аутентификация npm (Trusted Publishing / OIDC)
 
-Для публикации в npm нужен `NPM_TOKEN` (Automation token с правами publish на scoped-пакет) в secrets репозитория. Beta-workflow использует `permissions: contents: read` — записей в git нет.
+Публикация использует **npm Trusted Publishing** — без секретов:
+
+- в workflow: `permissions: id-token: write`; npm CLI (≥ 11.5.1) сам обменивает GitHub OIDC id-token на одноразовый токен (фактическая версия npm проверяется шагом workflow и при необходимости обновляется);
+- на npmjs.com: страница пакета → Settings → Trusted publisher → GitHub Actions:
+
+  | Поле              | Значение                                                         |
+  | ----------------- | ---------------------------------------------------------------- |
+  | npm package       | `@matushini97/clover-view-ui`                                    |
+  | GitHub owner      | `Matushini97`                                                    |
+  | Repository        | `clover-view`                                                    |
+  | Workflow filename | **`beta-release.yml`** — точное имя файла в `.github/workflows/` |
+  | Environment       | пусто (GitHub Environment не используется)                       |
+
+- `NPM_TOKEN`/`NODE_AUTH_TOKEN` не используются и в workflow не передаются; для публикаций через trusted publisher npm включает provenance.
+
+**Порядок перехода:** (1) ручная первая публикация — раздел 3.1; (2) настройка Trusted publisher в интерфейсе npm; (3) OIDC-workflow в `next` → последующие beta публикуются без секретов. `NPM_TOKEN` в secrets не создаётся.
+
+**Проверка OIDC:** рабочий запуск workflow после настройки trusted publisher подтверждает механику (guard'ы, «0 packages» при уже опубликованной версии), но сам OIDC-обмен аутентификации происходит только при публикации **новой** версии — фактическая проверка: первый же следующий changeset → `X.Y.Z-beta.1` (или одиночный test-changeset «ci: verify OIDC» → version → push). Ошибка `403` при этом означает несовпадение конфигурации trusted publisher (owner/repository/workflow filename) — исправляется на стороне npm, обходов в workflow не предусмотрено.
+
+Permissions beta-workflow: `contents: read` (записей в git нет) + `id-token: write` (нужен только для OIDC-обмена). Настройка Trusted publisher выполняется вручную в интерфейсе npm — workflow её не выполняет.
 
 ## Ручные команды (локально)
 
@@ -129,5 +193,5 @@ Beta-публикации идут с `--no-git-tag` (без git-тегов). Gi
 npm run changeset        # добавить changeset
 npx changeset pre enter beta  # включить prerelease-режим (в next)
 npx changeset version    # применить changesets: версии + changelog
-npx changeset publish --tag beta --no-git-tag  # публикация (обычно делает CI)
+npx changeset publish --no-git-tag  # публикация (обычно делает CI; в pre-режиме тег берётся из pre.json)
 ```

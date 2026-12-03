@@ -3,6 +3,7 @@ name: Beta release
 # Beta-публикация из ветки `next` в npm с dist-tag `beta`.
 # Схема: `changeset version` выполняет разработчик локально в `next` и коммитит;
 # workflow только проверяет, собирает и публикует (без git-записей, без push в main).
+# Аутентификация npm — Trusted Publishing (OIDC), секреты не используются.
 on:
   push:
     branches: [next]
@@ -16,6 +17,7 @@ on:
 
 permissions:
   contents: read
+  id-token: write # OIDC для npm Trusted Publishing
 
 concurrency:
   group: beta-release-${{ github.ref }}
@@ -33,17 +35,17 @@ jobs:
         with:
           node-version: 24
           cache: npm
-          registry-url: https://registry.npmjs.org
+          # registry задан в .npmrc проекта; auth — через OIDC (Trusted Publishing)
 
-      - name: Check NPM_TOKEN
-        if: ${{ inputs.dry_run != true }}
-        env:
-          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+      - name: Ensure npm with OIDC support
         run: |
-          if [ -z "$NPM_TOKEN" ]; then
-            echo "Secret NPM_TOKEN не задан (Settings → Secrets and variables → Actions)."
-            exit 1
+          # Trusted Publishing требует npm >= 11.5.1 (проверяем фактическую версию npm, а не версию Node)
+          current=$(npm -v)
+          if ! node -e "const [ma,mi]='$current'.split('.').map(Number); process.exit((ma>11||(ma===11&&mi>=5))?0:1)"; then
+            echo "npm $current < 11.5.1 — обновляю до npm@11"
+            npm install -g npm@11
           fi
+          echo "npm $(npm -v)"
 
       - run: npm ci
 
@@ -98,7 +100,7 @@ jobs:
       - name: Guard — version is a beta prerelease
         run: |
           version=$(node -p "require('./package.json').version")
-          echo "version=$version" >> "$GITHUB_ENV"
+          echo "VERSION=$version" >> "$GITHUB_ENV"
           if [[ ! "$version" =~ -beta(\.|$) ]]; then
             echo "::error::Версия '$version' не является beta-prerelease. Выполните локально: npx changeset version && git commit -am 'chore(release): $version'"
             exit 1
@@ -115,16 +117,27 @@ jobs:
           fi
           echo "Незакоммиченных changesets нет — версия готова к публикации"
 
+      - name: Guard — latest tag is not a prerelease
+        run: |
+          pkg=$(node -p "require('./package.json').name")
+          latest=$(npm view "$pkg" dist-tags.latest 2>/dev/null || true)
+          if [ -n "$latest" ] && [[ "$latest" == *-* ]]; then
+            echo "::error::npm dist-tag 'latest' указывает на prerelease '$latest'. В этом состоянии changesets в pre-режиме публикует в latest — это нарушит стабильный канал. Исправьте: npm dist-tag rm $pkg latest"
+            exit 1
+          fi
+          echo "latest=${latest:-<не задан — ок>}"
+
       - name: Pack tarball (artifact)
         run: npm pack --pack-destination "$RUNNER_TEMP"
 
       - name: Publish to npm (dist-tag beta)
         if: ${{ inputs.dry_run != true }}
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-        # --no-git-tag: без git-операций (permissions: contents: read).
+        # В pre-режиме changesets сам публикует с тегом из pre.json ('beta') и
+        # запрещает явный --tag. --no-git-tag: без git-операций.
+        # Аутентификация — OIDC Trusted Publishing (npm обменивает id-token на
+        # одноразовый токен; NODE_AUTH_TOKEN/секреты не нужны).
         # Идемпотентно: уже опубликованные версии пропускаются, latest не затрагивается.
-        run: npx changeset publish --tag beta --no-git-tag
+        run: npx changeset publish --no-git-tag
 
       - name: Release report
         if: ${{ always() }}
@@ -142,6 +155,7 @@ jobs:
             echo "- Событие: \`${EVENT}\`"
             echo "- Версия: \`${VERSION:-n/a}\`"
             echo "- npm-тег: \`beta\`"
+            echo "- Аутентификация: OIDC (Trusted Publishing)"
             echo "- Результат: ${JOB_STATUS}"
           } > "$RUNNER_TEMP/release-report.md"
           cat "$RUNNER_TEMP/release-report.md"
