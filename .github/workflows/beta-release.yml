@@ -128,23 +128,20 @@ jobs:
             exit 0
           fi
 
-          # Bootstrap-исключение: первый prerelease на пакете, где ещё нет ни одной
-          # стабильной версии. Пока стабильных версий нет, latest на prerelease не
-          # нарушает стабильный канал (стабильного канала просто ещё не существует).
+          # Bootstrap-исключение: на пакете ещё нет ни одной стабильной версии.
+          # Пока стабильного канала не существует, latest на prerelease ничего не
+          # нарушает — changesets сам публикует первый релизный поток в latest
+          # («packages that have not had normal releases ... will be published to latest»).
           stable=$(npm view "$pkg" versions --json 2>/dev/null \
             | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{let v=[];try{v=JSON.parse(s)}catch{};if(!Array.isArray(v))v=[v];console.log(v.filter(x=>typeof x==='string'&&!x.includes('-')).join(' '))})")
 
-          if [ -z "$stable" ] && [ "$latest" = "$current" ]; then
-            echo "::warning::Bootstrap: latest=$latest указывает на единственный prerelease и стабильных версий ещё нет — пропускаю guard."
-            echo "Убрать тег вручную (после первой stable): npm dist-tag rm $pkg latest"
+          if [ -z "$stable" ]; then
+            echo "::warning::Bootstrap: latest=$latest указывает на prerelease, стабильных версий ещё нет (текущая $current) — пропускаю guard."
+            echo "После первого stable-релиза latest переедет на стабильную версию, и guard станет строгим."
             exit 0
           fi
 
-          if [ -n "$stable" ]; then
-            echo "::error::npm dist-tag 'latest' указывает на prerelease '$latest', при том что стабильные версии уже опубликованы ($stable). Это нарушает стабильный канал. Исправьте: npm dist-tag rm $pkg latest"
-          else
-            echo "::error::npm dist-tag 'latest' указывает на prerelease '$latest', но текущая версия '$current'. Проверьте состояние пакета на npm: npm view $pkg dist-tags"
-          fi
+          echo "::error::npm dist-tag 'latest' указывает на prerelease '$latest', при том что стабильные версии уже опубликованы ($stable). Это нарушает стабильный канал. Исправьте: npm dist-tag rm $pkg latest"
           exit 1
 
       - name: Pack tarball (artifact)
