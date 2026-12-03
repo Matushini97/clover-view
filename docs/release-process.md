@@ -85,10 +85,10 @@ Workflow на push в `next`:
 ### 5. Установка beta
 
 ```bash
-npm install @matushini97/clover-view-ui@beta
+npm install @matushini/clover-view-ui@beta
 ```
 
-`npm install @matushini97/clover-view-ui` без тега продолжает ставить стабильную версию (`latest`).
+`npm install @matushini/clover-view-ui` без тега продолжает ставить стабильную версию (`latest`).
 
 ### 6. Завершение prerelease → стабильный релиз
 
@@ -117,7 +117,7 @@ git push
 
 ## Git-теги и GitHub Releases
 
-Beta-публикации идут с `--no-git-tag` (без git-тегов). Git-теги `@matushini97/clover-view-ui@<version>` и GitHub Releases создаются на stable-релизах.
+Beta-публикации идут с `--no-git-tag` (без git-тегов). Git-теги `@matushini/clover-view-ui@<version>` и GitHub Releases создаются на stable-релизах.
 
 ## Secrets
 

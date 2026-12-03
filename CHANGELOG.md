@@ -1,4 +1,4 @@
-# @matushini97/clover-view-ui
+# @matushini/clover-view-ui
 
 ## 0.1.0-beta.0
 

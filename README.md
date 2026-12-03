@@ -1,11 +1,11 @@
-# @matushini97/clover-view-ui
+# @matushini/clover-view-ui
 
 Библиотека React-компонентов с TypeScript, CSS Modules и готовой документацией в Storybook.
 
 ## Установка
 
 ```bash
-npm install @matushini97/clover-view-ui
+npm install @matushini/clover-view-ui
 ```
 
 Требования: React 19 (peer-зависимость).
@@ -13,8 +13,8 @@ npm install @matushini97/clover-view-ui
 ## Быстрый старт
 
 ```tsx
-import { Button, Input, Checkbox } from '@matushini97/clover-view-ui';
-import '@matushini97/clover-view-ui/styles.css';
+import { Button, Input, Checkbox } from '@matushini/clover-view-ui';
+import '@matushini/clover-view-ui/styles.css';
 
 export function Example() {
   return (
@@ -29,7 +29,7 @@ export function Example() {
 }
 ```
 
-> Стили компонентов подключаются один раз на приложение: `import '@matushini97/clover-view-ui/styles.css'`.
+> Стили компонентов подключаются один раз на приложение: `import '@matushini/clover-view-ui/styles.css'`.
 
 ## Компоненты
 
@@ -152,7 +152,7 @@ npx changeset version                  # X.Y.Z-beta.N+1 (+ changelog)
 git commit -am "chore(release): X.Y.Z-beta.N+1" && git push   # → CI публикует
 ```
 
-Установка beta: `npm install @matushini97/clover-view-ui@beta`. Без тега npm ставит стабильную `latest`.
+Установка beta: `npm install @matushini/clover-view-ui@beta`. Без тега npm ставит стабильную `latest`.
 
 Завершение prerelease (руками, без автомерджа): в `next` — `npx changeset pre exit && npx changeset version`, затем PR `next` → `main`. Подробно — [docs/release-process.md](docs/release-process.md).
 
