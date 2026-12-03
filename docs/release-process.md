@@ -76,11 +76,26 @@ git push                 # push в next → CI публикует
 
 Workflow на push в `next`:
 
-1. Guard'ы: есть `pre.json` с тегом `beta`; версия в `package.json` — prerelease с суффиксом `-beta`; нет неза-version'нутых changesets в `.changeset/*.md` (иначе — понятная ошибка с инструкцией);
+1. Guard'ы: есть `pre.json` с тегом `beta`; версия в `package.json` — prerelease с суффиксом `-beta`; нет неза-version'нутых changesets в `.changeset/*.md` (иначе — понятная ошибка с инструкцией); npm-тег `latest` не указывает на prerelease — **кроме bootstrap-случая** (см. ниже);
 2. проверки и сборка;
 3. `changeset publish --no-git-tag` — в prerelease-режиме публикует автоматически с npm-тегом из `pre.json` (`beta`; явный `--tag` в pre-режиме запрещён changesets); только непубликованные версии (идемпотентно), `latest` не затрагивается, git-операций нет (`permissions: contents: read`).
 
 Ручной запуск: Actions → **Beta release** → Run workflow (ветка `next`); опция `dry_run` — только проверки и tarball-артефакт.
+
+#### Bootstrap-состояние: `latest` на первом prerelease
+
+При самой первой публикации npm автоматически ставит `latest` на prerelease-версию (например `0.1.0-beta.0`), и снять тег может не получиться: при passkey-2FA классический токен не даёт OTP для изменения dist-tags (`DELETE` → `401 OTP` → `400` после подтверждения passkey). Работает только ручное удаление в веб-интерфейсе (Settings → Tags) или granular-токен с bypass-2FA.
+
+Поэтому guard не блокирует ровно это состояние:
+
+| Состояние                                                                | Результат                          |
+| ------------------------------------------------------------------------ | ---------------------------------- |
+| `latest` не prerelease (или не задан)                                    | проход                             |
+| `latest` = prerelease, стабильных версий нет, `latest` == текущая версия | **проход с warning** (bootstrap)   |
+| `latest` = prerelease, но стабильные версии уже есть                     | **ошибка**                         |
+| `latest` = prerelease, но не равен текущей версии                        | **ошибка** (неизвестное состояние) |
+
+После первого stable-релиза `latest` указывает на стабильную версию и guard снова строгий. Если в bootstrap-состоянии тег всё же удалось снять — `latest` просто отсутствует, это тоже допустимо.
 
 ### 5. Установка beta
 
