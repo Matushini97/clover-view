@@ -1,5 +1,11 @@
 # @matushini/clover-view-ui
 
+## 0.1.0-beta.1
+
+### Patch Changes
+
+- README: раздел «Каналы версий» — как ставить стабильную версию (`latest`) и beta из ветки `next`.
+
 ## 0.1.0-beta.0
 
 ### Minor Changes
