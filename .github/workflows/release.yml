@@ -148,6 +148,46 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
+      # changeset publish создаёт git-теги локально, но не пушит их в remote.
+      # Дожимаем: push тега + GitHub Release (если тег появился в этом запуске).
+      - name: Push git tags and create GitHub Release
+        if: ${{ inputs.dry_run != true }}
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          pkg=$(node -p "require('./package.json').name")
+          tag="${pkg}@${VERSION}"
+
+          if ! git rev-parse -q --verify "refs/tags/$tag" >/dev/null; then
+            echo "Тег $tag не создан (версия уже опубликована или публикации не было) — пропускаю"
+            exit 0
+          fi
+
+          echo "Тег $tag создан локально — пушу в origin"
+          git push origin "refs/tags/$tag"
+
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "GitHub Release $tag уже существует — пропускаю"
+            exit 0
+          fi
+
+          notes=$(node -e "
+            const fs = require('fs');
+            const version = process.env.VERSION;
+            if (!fs.existsSync('CHANGELOG.md')) { console.log('Release ' + version); process.exit(0); }
+            const text = fs.readFileSync('CHANGELOG.md', 'utf8');
+            const lines = text.split('\n');
+            const start = lines.findIndex((l) => l.trim() === '## ' + version);
+            if (start === -1) { console.log('Release ' + version); process.exit(0); }
+            let end = lines.length;
+            for (let i = start + 1; i < lines.length; i++) {
+              if (/^## /.test(lines[i])) { end = i; break; }
+            }
+            console.log(lines.slice(start + 1, end).join('\n').trim() || ('Release ' + version));
+          ")
+
+          gh release create "$tag" --title "$tag" --notes "$notes"
+
       - name: Release report
         if: ${{ always() }}
         env:
