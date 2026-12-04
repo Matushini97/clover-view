@@ -163,6 +163,18 @@ git commit -am "chore(release): X.Y.Z-beta.N+1" && git push   # → CI публ�
 
 Установка beta: `npm install @matushini/clover-view-ui@beta`. Без тега npm ставит стабильную `latest`.
 
+**Настройка npm Trusted Publisher** (однократно, npmjs.com → пакет → Settings → Trusted publishing):
+
+| Поле                 | Значение                                  |
+| -------------------- | ----------------------------------------- |
+| Organization or user | `Matushini97`                             |
+| Repository           | `clover-view`                             |
+| Workflow filename    | `beta-release.yml`                        |
+| Environment          | пусто                                     |
+| **Allowed actions**  | ✅ **Allow `npm publish`** (обязательно!) |
+
+⚠️ Конфигурации, созданные после 03.09.2026, по умолчанию разрешают только `npm stage publish`. Без явного «Allow npm publish» публикация из CI падает с `E403: OIDC permission denied for this action`. Также `repository.url` в `package.json` должен точно совпадать с GitHub-репозиторием.
+
 Завершение prerelease (руками, без автомерджа): в `next` — `npx changeset pre exit && npx changeset version`, затем PR `next` → `main`. Подробно — [docs/release-process.md](docs/release-process.md).
 
 ### Stable

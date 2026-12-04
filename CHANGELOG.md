@@ -1,5 +1,11 @@
 # @matushini/clover-view-ui
 
+## 0.1.0-beta.2
+
+### Patch Changes
+
+- `package.json`: добавлены `repository`, `homepage` и `bugs` — npm Trusted Publishing требует точного совпадения `repository.url` с GitHub-репозиторием.
+
 ## 0.1.0-beta.1
 
 ### Patch Changes
