@@ -1,0 +1,84 @@
+name: Deploy Storybook
+
+# Публикация Storybook на GitHub Pages при push в main.
+# Не зависит от публикации npm-пакета: отдельный workflow, отдельные права.
+#
+# Включить один раз: Settings → Pages → Source: "GitHub Actions".
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build Storybook
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      - name: Build static Storybook
+        env:
+          # Для project pages сайт живёт в поддиректории /<repo>/
+          STORYBOOK_BASE: /${{ github.event.repository.name }}/
+        run: npm run build-storybook
+
+      - name: Verify build output
+        run: |
+          test -f storybook-static/index.html || { echo "::error::storybook-static/index.html не найден"; exit 1; }
+          grep -q "/${{ github.event.repository.name }}/assets/" storybook-static/iframe.html \
+            || { echo "::error::Базовый путь в iframe.html не совпадает с /${GITHUB_REPOSITORY#*/}/assets/"; exit 1; }
+          echo "Storybook собран: $(find storybook-static -type f | wc -l | tr -d ' ') файлов"
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: storybook-static
+
+  deploy:
+    name: Deploy to Pages
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
+
+      - name: Deployment report
+        run: |
+          {
+            echo "# Storybook deploy report"
+            echo ""
+            echo "- URL: ${{ steps.deployment.outputs.page_url }}"
+            echo "- Commit: \`${{ github.sha }}\`"
+            echo "- Результат: ${{ job.status }}"
+          } > "$RUNNER_TEMP/deploy-report.md"
+          cat "$RUNNER_TEMP/deploy-report.md"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: storybook-deploy-report
+          path: ${{ runner.temp }}/deploy-report.md
+          retention-days: 30
+          if-no-files-found: ignore
