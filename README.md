@@ -130,6 +130,7 @@ Pre-commit (husky + lint-staged): авто-fix lint/формата по staged-�
 | `update-visual-snapshots.yml` | `workflow_dispatch` (вручную) | Пересъёмка эталонов скриншотов на ubuntu и коммит в выбранную ветку (`[skip ci]`)                                                                                                                 |
 | `beta-release.yml`            | `push` → `next` (+ dispatch)  | Guard'ы prerelease-состояния → проверки (lint/typecheck/unit/visual/build) → `changeset publish --no-git-tag` (тег `beta` — из `pre.json`). Без git-записей. Аутентификация — OIDC (без секретов) |
 | `release.yml`                 | `push` → `main` (+ dispatch)  | Guard'ы (нет pre-режима, версия стабильная, `repository.url`) → проверки → changesets/action: Release PR, затем публикация `latest` + git-тег + GitHub Release. OIDC, без секретов                |
+| `deploy-storybook.yml`        | `push` → `main` (+ dispatch)  | Сборка Storybook с `STORYBOOK_BASE=/clover-view/` → публикация на GitHub Pages через `upload-pages-artifact` + `deploy-pages`                                                                     |
 
 Публикация пакета и деплой Storybook на обычном PR не выполняются.
 
@@ -189,5 +190,17 @@ Workflow **Release** (`.github/workflows/release.yml`) запускается н
 Обычный merge в `main` ничего не публикует — только обновляет Release PR.
 
 Переход из beta в stable: в `next` выполнить `npx changeset pre exit && npx changeset version`, затем PR `next` → `main`.
+
+## Документация компонентов (Storybook)
+
+Автодеплой на GitHub Pages при push в `main`:
+
+**https://matushini97.github.io/clover-view/**
+
+Локально: `npm run storybook` → http://localhost:6006.
+
+Workflow `deploy-storybook.yml`: сборка с `STORYBOOK_BASE=/clover-view/` (базовый путь для project pages) → `upload-pages-artifact` → `deploy-pages`. Права только `pages: write` + `id-token: write`, не зависит от публикации npm.
+
+Первичная настройка (однократно): Settings → **Pages** → Source: **GitHub Actions**.
 
 Подробная схема CI/CD — в [docs/cicd-theory.md](docs/cicd-theory.md).
