@@ -24,8 +24,32 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # Быстрая проверка режима: после `changeset pre exit` (подготовка stable)
+  # в next уже нет pre.json — beta-workflow должен не падать, а корректно
+  # пропускать публикацию.
+  check-mode:
+    name: Check prerelease mode
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      is_prerelease: ${{ steps.mode.outputs.is_prerelease }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: mode
+        run: |
+          if [ -f .changeset/pre.json ]; then
+            tag=$(node -p "require('./.changeset/pre.json').tag")
+            echo "Пререлиз-режим: tag=$tag"
+            echo "is_prerelease=true" >> "$GITHUB_OUTPUT"
+          else
+            echo ".changeset/pre.json отсутствует — ветка готовится к stable, beta-публикация пропускается"
+            echo "is_prerelease=false" >> "$GITHUB_OUTPUT"
+          fi
+
   beta-release:
     name: Beta release
+    needs: check-mode
+    if: ${{ needs.check-mode.outputs.is_prerelease == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -120,12 +144,29 @@ jobs:
       - name: Guard — latest tag is not a prerelease
         run: |
           pkg=$(node -p "require('./package.json').name")
+          current=$(node -p "require('./package.json').version")
           latest=$(npm view "$pkg" dist-tags.latest 2>/dev/null || true)
-          if [ -n "$latest" ] && [[ "$latest" == *-* ]]; then
-            echo "::error::npm dist-tag 'latest' указывает на prerelease '$latest'. В этом состоянии changesets в pre-режиме публикует в latest — это нарушит стабильный канал. Исправьте: npm dist-tag rm $pkg latest"
-            exit 1
+
+          if [ -z "$latest" ] || [[ "$latest" != *-* ]]; then
+            echo "latest=${latest:-<не задан — ок>}"
+            exit 0
           fi
-          echo "latest=${latest:-<не задан — ок>}"
+
+          # Bootstrap-исключение: на пакете ещё нет ни одной стабильной версии.
+          # Пока стабильного канала не существует, latest на prerelease ничего не
+          # нарушает — changesets сам публикует первый релизный поток в latest
+          # («packages that have not had normal releases ... will be published to latest»).
+          stable=$(npm view "$pkg" versions --json 2>/dev/null \
+            | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{let v=[];try{v=JSON.parse(s)}catch{};if(!Array.isArray(v))v=[v];console.log(v.filter(x=>typeof x==='string'&&!x.includes('-')).join(' '))})")
+
+          if [ -z "$stable" ]; then
+            echo "::warning::Bootstrap: latest=$latest указывает на prerelease, стабильных версий ещё нет (текущая $current) — пропускаю guard."
+            echo "После первого stable-релиза latest переедет на стабильную версию, и guard станет строгим."
+            exit 0
+          fi
+
+          echo "::error::npm dist-tag 'latest' указывает на prerelease '$latest', при том что стабильные версии уже опубликованы ($stable). Это нарушает стабильный канал. Исправьте: npm dist-tag rm $pkg latest"
+          exit 1
 
       - name: Pack tarball (artifact)
         run: npm pack --pack-destination "$RUNNER_TEMP"

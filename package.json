@@ -1,8 +1,23 @@
 {
-  "name": "@matushini97/clover-view-ui",
-  "version": "0.0.0",
+  "name": "@matushini/clover-view-ui",
+  "version": "0.2.0",
   "description": "React UI component library",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Matushini97/clover-view.git"
+  },
+  "homepage": "https://github.com/Matushini97/clover-view#readme",
+  "bugs": {
+    "url": "https://github.com/Matushini97/clover-view/issues"
+  },
+  "keywords": [
+    "react",
+    "ui",
+    "components",
+    "design-system",
+    "typescript"
+  ],
   "type": "module",
   "packageManager": "npm@11.6.2",
   "sideEffects": [
@@ -23,10 +38,6 @@
   "files": [
     "dist"
   ],
-  "publishConfig": {
-    "access": "public",
-    "registry": "https://registry.npmjs.org/"
-  },
   "scripts": {
     "prepare": "husky",
     "build": "rollup -c",

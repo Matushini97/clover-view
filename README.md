@@ -1,20 +1,29 @@
-# @matushini97/clover-view-ui
+# @matushini/clover-view-ui
 
 Библиотека React-компонентов с TypeScript, CSS Modules и готовой документацией в Storybook.
 
 ## Установка
 
 ```bash
-npm install @matushini97/clover-view-ui
+npm install @matushini/clover-view-ui
 ```
 
 Требования: React 19 (peer-зависимость).
 
+### Каналы версий
+
+| Команда                                      | Канал    | Когда использовать                     |
+| -------------------------------------------- | -------- | -------------------------------------- |
+| `npm install @matushini/clover-view-ui`      | `latest` | стабильные версии для продакшена       |
+| `npm install @matushini/clover-view-ui@beta` | `beta`   | предварительные версии из ветки `next` |
+
+Beta-версии имеют суффикс (`0.1.0-beta.1`) и могут содержать несовместимые изменения API.
+
 ## Быстрый старт
 
 ```tsx
-import { Button, Input, Checkbox } from '@matushini97/clover-view-ui';
-import '@matushini97/clover-view-ui/styles.css';
+import { Button, Input, Checkbox } from '@matushini/clover-view-ui';
+import '@matushini/clover-view-ui/styles.css';
 
 export function Example() {
   return (
@@ -29,7 +38,7 @@ export function Example() {
 }
 ```
 
-> Стили компонентов подключаются один раз на приложение: `import '@matushini97/clover-view-ui/styles.css'`.
+> Стили компонентов подключаются один раз на приложение: `import '@matushini/clover-view-ui/styles.css'`.
 
 ## Компоненты
 
@@ -115,11 +124,12 @@ Pre-commit (husky + lint-staged): авто-fix lint/формата по staged-�
 
 ## CI (GitHub Actions)
 
-| Workflow                      | Триггер                       | Что делает                                                                                                                                                                                                                |
-| ----------------------------- | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ci.yml`                      | `pull_request` → `main`       | Install → параллельно Lint, Typecheck, Unit tests, Build (lib + Storybook + `npm pack`), Visual tests; при падении — артефакты (coverage, скриншоты-диффы, trace)                                                         |
-| `update-visual-snapshots.yml` | `workflow_dispatch` (вручную) | Пересъёмка эталонов скриншотов на ubuntu и коммит в выбранную ветку (`[skip ci]`)                                                                                                                                         |
-| `beta-release.yml`            | `push` → `next` (+ dispatch)  | Guard'ы prerelease-состояния → проверки (lint/typecheck/unit/visual/build) → `changeset publish --no-git-tag` (тег `beta` — из `pre.json`). Без git-записей, аутентификация — npm Trusted Publishing (OIDC), без секретов |
+| Workflow                      | Триггер                       | Что делает                                                                                                                                                                                        |
+| ----------------------------- | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ci.yml`                      | `pull_request` → `main`       | Install → параллельно Lint, Typecheck, Unit tests, Build (lib + Storybook + `npm pack`), Visual tests; при падении — артефакты (coverage, скриншоты-диффы, trace)                                 |
+| `update-visual-snapshots.yml` | `workflow_dispatch` (вручную) | Пересъёмка эталонов скриншотов на ubuntu и коммит в выбранную ветку (`[skip ci]`)                                                                                                                 |
+| `beta-release.yml`            | `push` → `next` (+ dispatch)  | Guard'ы prerelease-состояния → проверки (lint/typecheck/unit/visual/build) → `changeset publish --no-git-tag` (тег `beta` — из `pre.json`). Без git-записей. Аутентификация — OIDC (без секретов) |
+| `release.yml`                 | `push` → `main` (+ dispatch)  | Guard'ы (нет pre-режима, версия стабильная, `repository.url`) → проверки → changesets/action: Release PR, затем публикация `latest` + git-тег + GitHub Release. OIDC, без секретов                |
 
 Публикация пакета и деплой Storybook на обычном PR не выполняются.
 
@@ -152,14 +162,32 @@ npx changeset version                  # X.Y.Z-beta.N+1 (+ changelog)
 git commit -am "chore(release): X.Y.Z-beta.N+1" && git push   # → CI публикует
 ```
 
-**Первая публикация — вручную** (пакета ещё нет на npm для Trusted publisher): `git checkout next`, `npm ci && npm run build`, затем `npm login` и `npm publish --tag beta`; проверить `npm view @matushini97/clover-view-ui dist-tags`. Дальнейшие beta публикует CI через npm Trusted Publishing (OIDC, без секретов) — настройка Trusted publisher на npmjs.com: owner `Matushini97`, repo `clover-view`, workflow `beta-release.yml`.
+Установка beta: `npm install @matushini/clover-view-ui@beta`. Без тега npm ставит стабильную `latest`.
 
-Установка beta: `npm install @matushini97/clover-view-ui@beta`. Без тега npm ставит стабильную `latest`.
+**Настройка npm Trusted Publisher** (однократно, npmjs.com → пакет → Settings → Trusted publishing):
+
+| Поле                 | Значение                                  |
+| -------------------- | ----------------------------------------- |
+| Organization or user | `Matushini97`                             |
+| Repository           | `clover-view`                             |
+| Workflow filename    | `beta-release.yml`                        |
+| Environment          | пусто                                     |
+| **Allowed actions**  | ✅ **Allow `npm publish`** (обязательно!) |
+
+⚠️ Конфигурации, созданные после 03.09.2026, по умолчанию разрешают только `npm stage publish`. Без явного «Allow npm publish» публикация из CI падает с `E403: OIDC permission denied for this action`. Также `repository.url` в `package.json` должен точно совпадать с GitHub-репозиторием.
 
 Завершение prerelease (руками, без автомерджа): в `next` — `npx changeset pre exit && npx changeset version`, затем PR `next` → `main`. Подробно — [docs/release-process.md](docs/release-process.md).
 
 ### Stable
 
-Stable-workflow (Changesets Release PR → publish `latest`) настраивается отдельно (Этап 11). Обычный merge в `main` ничего не публикует.
+Workflow **Release** (`.github/workflows/release.yml`) запускается на push в `main`:
+
+1. Guard'ы: нет `.changeset/pre.json`; версия без prerelease-суффикса; `repository.url` совпадает с репозиторием.
+2. Проверки: lint, format, typecheck, unit, visual, build.
+3. **changesets/action**: есть changesets → создаёт **Release PR** (версии + CHANGELOG); changesets применены (merge Release PR) → публикует `latest`, ставит git-тег и создаёт GitHub Release.
+
+Обычный merge в `main` ничего не публикует — только обновляет Release PR.
+
+Переход из beta в stable: в `next` выполнить `npx changeset pre exit && npx changeset version`, затем PR `next` → `main`.
 
 Подробная схема CI/CD — в [docs/cicd-theory.md](docs/cicd-theory.md).
