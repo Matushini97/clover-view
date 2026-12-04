@@ -24,15 +24,30 @@
 
 ## Stable-релиз (основной flow)
 
+Workflow: **Release** (`.github/workflows/release.yml`), триггер — push в `main`.
+
 1. В feature-ветке добавлен changeset.
 2. PR проходит CI (lint/typecheck/build/unit/visual).
 3. Merge в `main`.
-4. Workflow **Release** (push в `main`) запускает changesets/action:
-   - если есть необработанные changesets — создаёт/обновляет **Release PR** с новыми версиями и changelog;
-   - после merge самого Release PR публикует пакет в npm (`latest`) и ставит git-тег.
+4. Workflow **Release** запускается и выполняет:
+   - guard'ы: нет `.changeset/pre.json`; версия не prerelease; `repository.url` совпадает с GitHub-репозиторием;
+   - проверки: lint, format, typecheck, unit, visual, build;
+   - **changesets/action**:
+     - есть необработанные changesets → создаёт/обновляет **Release PR** (версии + CHANGELOG), публикации нет;
+     - changesets уже применены (это merge самого Release PR) → публикует в npm с тегом `latest`, ставит git-тег и создаёт GitHub Release.
 5. Повторная публикация существующей версии пропускается (changeset publish идемпотентен).
 
-Обычный merge в `main` **не публикует** напрямую — только обновляет Release PR. Публикация происходит при merge Release PR. Циклические запуски исключены: workflow проверяет наличие готовых changesets.
+Обычный merge в `main` **не публикует** напрямую — только обновляет Release PR. Циклические запуски исключены: публикация возможна только когда changesets уже применены, то есть после merge Release PR.
+
+Ручной запуск: Actions → **Release** → Run workflow; опция `dry_run` — только проверки и сборка, без Release PR и публикации.
+
+### Требования к `main`
+
+| Guard          | Что проверяется                                                                                                |
+| -------------- | -------------------------------------------------------------------------------------------------------------- |
+| pre-режим      | `.changeset/pre.json` отсутствует                                                                              |
+| версия         | в `package.json` нет prerelease-суффикса                                                                       |
+| repository.url | `git+https://github.com/<owner>/<repo>.git` точно совпадает с репозиторием (требование npm Trusted Publishing) |
 
 ## Beta-релиз (ветка `next`)
 
@@ -120,6 +135,8 @@ git push
 
 Затем PR `next` → `main` (в нём НЕ должно остаться `.changeset/pre.json` — после `pre exit` + `version` он удаляется) и публикация `latest` из `main` по stable-процессу.
 
+После `pre exit` push в `next` не падает: job `Check prerelease mode` видит отсутствие `pre.json` и beta-публикация корректно пропускается.
+
 ### Гарантии разделения beta / stable
 
 |           | beta                                           | stable                           |
@@ -137,7 +154,12 @@ Beta-публикации идут с `--no-git-tag` (без git-тегов). Gi
 
 ## Secrets
 
-Для публикации в npm нужен `NPM_TOKEN` (Automation token с правами publish на scoped-пакет) в secrets репозитория. Beta-workflow использует `permissions: contents: read` — записей в git нет.
+Секреты **не используются**: публикация в beta и stable идёт через npm Trusted Publishing (OIDC).
+
+- `beta-release.yml`: `permissions: contents: read`, `id-token: write`
+- `release.yml`: `permissions: contents: write`, `pull-requests: write` (Release PR, теги, GitHub Release), `id-token: write`
+
+Для Trusted Publisher на npmjs.com должны быть включены **Allowed actions**: `Allow npm publish` (и `Allow npm dist-tag`, если теги правятся из CI). Конфигурации, созданные после 03.09.2026, по умолчанию разрешают только `npm stage publish` — без явного разрешения публикация падает с `E403: OIDC permission denied`.
 
 ## Ручные команды (локально)
 

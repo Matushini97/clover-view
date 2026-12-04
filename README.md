@@ -124,11 +124,12 @@ Pre-commit (husky + lint-staged): авто-fix lint/формата по staged-�
 
 ## CI (GitHub Actions)
 
-| Workflow                      | Триггер                       | Что делает                                                                                                                                                                              |
-| ----------------------------- | ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ci.yml`                      | `pull_request` → `main`       | Install → параллельно Lint, Typecheck, Unit tests, Build (lib + Storybook + `npm pack`), Visual tests; при падении — артефакты (coverage, скриншоты-диффы, trace)                       |
-| `update-visual-snapshots.yml` | `workflow_dispatch` (вручную) | Пересъёмка эталонов скриншотов на ubuntu и коммит в выбранную ветку (`[skip ci]`)                                                                                                       |
-| `beta-release.yml`            | `push` → `next` (+ dispatch)  | Guard'ы prerelease-состояния → проверки (lint/typecheck/unit/visual/build) → `changeset publish --no-git-tag` (тег `beta` — из `pre.json`). Без git-записей. Требует secret `NPM_TOKEN` |
+| Workflow                      | Триггер                       | Что делает                                                                                                                                                                                        |
+| ----------------------------- | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ci.yml`                      | `pull_request` → `main`       | Install → параллельно Lint, Typecheck, Unit tests, Build (lib + Storybook + `npm pack`), Visual tests; при падении — артефакты (coverage, скриншоты-диффы, trace)                                 |
+| `update-visual-snapshots.yml` | `workflow_dispatch` (вручную) | Пересъёмка эталонов скриншотов на ubuntu и коммит в выбранную ветку (`[skip ci]`)                                                                                                                 |
+| `beta-release.yml`            | `push` → `next` (+ dispatch)  | Guard'ы prerelease-состояния → проверки (lint/typecheck/unit/visual/build) → `changeset publish --no-git-tag` (тег `beta` — из `pre.json`). Без git-записей. Аутентификация — OIDC (без секретов) |
+| `release.yml`                 | `push` → `main` (+ dispatch)  | Guard'ы (нет pre-режима, версия стабильная, `repository.url`) → проверки → changesets/action: Release PR, затем публикация `latest` + git-тег + GitHub Release. OIDC, без секретов                |
 
 Публикация пакета и деплой Storybook на обычном PR не выполняются.
 
@@ -179,6 +180,14 @@ git commit -am "chore(release): X.Y.Z-beta.N+1" && git push   # → CI публ�
 
 ### Stable
 
-Stable-workflow (Changesets Release PR → publish `latest`) настраивается отдельно (Этап 11). Обычный merge в `main` ничего не публикует.
+Workflow **Release** (`.github/workflows/release.yml`) запускается на push в `main`:
+
+1. Guard'ы: нет `.changeset/pre.json`; версия без prerelease-суффикса; `repository.url` совпадает с репозиторием.
+2. Проверки: lint, format, typecheck, unit, visual, build.
+3. **changesets/action**: есть changesets → создаёт **Release PR** (версии + CHANGELOG); changesets применены (merge Release PR) → публикует `latest`, ставит git-тег и создаёт GitHub Release.
+
+Обычный merge в `main` ничего не публикует — только обновляет Release PR.
+
+Переход из beta в stable: в `next` выполнить `npx changeset pre exit && npx changeset version`, затем PR `next` → `main`.
 
 Подробная схема CI/CD — в [docs/cicd-theory.md](docs/cicd-theory.md).

@@ -1,0 +1,179 @@
+name: Release
+
+# Stable-релиз из ветки `main`.
+#
+# Схема (стандартный Changesets flow):
+#   1. push/merge в `main` с необработанными changesets →
+#      changesets/action создаёт/обновляет Release PR (версии + CHANGELOG);
+#   2. merge Release PR → в `main` не остаётся changesets →
+#      changesets/action публикует пакет в npm (`latest`), ставит git-тег
+#      и создаёт GitHub Release.
+#
+# Циклов нет: публикация возможна только когда changesets уже применены,
+# что происходит на merge самого Release PR. Обычный merge ничего не публикует,
+# если в нём есть changesets.
+#
+# Аутентификация npm — Trusted Publishing (OIDC), секреты не используются.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Только проверки и сборка, без публикации
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: write # Release PR, git-теги, GitHub Release
+  pull-requests: write # создание/обновление Release PR
+  id-token: write # OIDC для npm Trusted Publishing
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Release
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Ensure npm with OIDC support
+        run: |
+          # Trusted Publishing требует npm >= 11.5.1
+          current=$(npm -v)
+          if ! node -e "const [ma,mi]='$current'.split('.').map(Number); process.exit((ma>11||(ma===11&&mi>=5))?0:1)"; then
+            echo "npm $current < 11.5.1 — обновляю до npm@11"
+            npm install -g npm@11
+          fi
+          echo "npm $(npm -v)"
+
+      - run: npm ci
+
+      - name: Lint
+        run: |
+          npm run lint
+          npm run format:check
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Unit tests
+        run: npm run test -- --project=unit
+
+      - name: Get Playwright version
+        id: pw-version
+        run: echo "version=$(node -p "require('playwright/package.json').version")" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Playwright browsers
+        id: pw-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.pw-version.outputs.version }}
+
+      - if: steps.pw-cache.outputs.cache-hit != 'true'
+        run: npx playwright install --with-deps chromium
+
+      - if: steps.pw-cache.outputs.cache-hit == 'true'
+        run: npx playwright install-deps chromium
+
+      - name: Visual tests
+        run: npm run test:visual
+
+      - name: Build library
+        run: npm run build
+
+      - name: Guard — main is not in prerelease mode
+        run: |
+          if [ -f .changeset/pre.json ]; then
+            echo "::error::В main найден .changeset/pre.json — ветка в prerelease-режиме. Beta выпускается из next; перед PR в main выполните: npx changeset pre exit && npx changeset version"
+            exit 1
+          fi
+          echo "prerelease-режим выключен — ок"
+
+      - name: Guard — version is not a prerelease
+        run: |
+          version=$(node -p "require('./package.json').version")
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+          if [[ "$version" == *-* ]]; then
+            echo "::error::Версия '$version' — prerelease. В main допустимы только стабильные версии. Выполните в next: npx changeset pre exit && npx changeset version, затем PR в main."
+            exit 1
+          fi
+          echo "Версия: $version"
+
+      - name: Guard — repository.url matches GitHub repository
+        run: |
+          repo=$(node -p "require('./package.json').repository?.url || ''")
+          expected="https://github.com/${GITHUB_REPOSITORY}"
+          normalized=$(echo "$repo" | sed -E 's#^git\+##; s#\.git$##')
+          if [ "$normalized" != "$expected" ]; then
+            echo "::error::repository.url ('$repo') не совпадает с $expected. npm Trusted Publishing требует точного совпадения."
+            exit 1
+          fi
+          echo "repository.url совпадает с репозиторием — ок"
+
+      - name: Guard — latest tag is not a prerelease
+        run: |
+          pkg=$(node -p "require('./package.json').name")
+          latest=$(npm view "$pkg" dist-tags.latest 2>/dev/null || true)
+          if [ -n "$latest" ] && [[ "$latest" == *-* ]]; then
+            echo "::warning::latest указывает на prerelease '$latest'. Публикация stable переведёт latest на стабильную версию — это ожидаемое исправление bootstrap-состояния."
+          else
+            echo "latest=${latest:-<не задан>}"
+          fi
+
+      - name: Create Release PR or publish
+        if: ${{ inputs.dry_run != true }}
+        uses: changesets/action@v1
+        with:
+          # Создать/обновить Release PR (версии + CHANGELOG)
+          version: npm run version-packages
+          # Опубликовать, когда changesets уже применены (merge Release PR)
+          publish: npx changeset publish
+          commit: 'chore(release): version packages'
+          title: 'chore(release): выпуск пакета'
+          createGithubReleases: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Release report
+        if: ${{ always() }}
+        env:
+          REF: ${{ github.ref_name }}
+          SHA: ${{ github.sha }}
+          EVENT: ${{ github.event_name }}
+          JOB_STATUS: ${{ job.status }}
+        run: |
+          {
+            echo "# Stable release report"
+            echo ""
+            echo "- Ветка: \`${REF}\`"
+            echo "- Commit: \`${SHA}\`"
+            echo "- Событие: \`${EVENT}\`"
+            echo "- Версия в package.json: \`${VERSION:-n/a}\`"
+            echo "- npm-тег: \`latest\`"
+            echo "- Аутентификация: OIDC (Trusted Publishing)"
+            echo "- Результат: ${JOB_STATUS}"
+          } > "$RUNNER_TEMP/release-report.md"
+          cat "$RUNNER_TEMP/release-report.md"
+
+      - name: Upload release artifacts
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: stable-release-${{ env.VERSION || 'unknown' }}
+          path: ${{ runner.temp }}/release-report.md
+          retention-days: 30
+          if-no-files-found: ignore
