@@ -1,0 +1,146 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+import { Callout } from '../../.storybook/blocks/Callout';
+
+<Meta title="Введение/Обзор" />
+
+# clover view UI
+
+**Библиотека React-компонентов** с типизированным API, CSS Modules и готовой документацией.
+
+<div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '12px', margin: '24px 0' }}>
+
+<div
+  style={{
+    padding: '14px 16px',
+    border: '1px solid #e6eaf2',
+    borderRadius: '10px',
+    background: '#f9fbfe',
+  }}
+>
+  <div
+    style={{
+      fontSize: '11px',
+      letterSpacing: '0.07em',
+      textTransform: 'uppercase',
+      color: '#64748b',
+      fontWeight: 700,
+    }}
+  >
+    Пакет
+  </div>
+  <div style={{ fontSize: '15px', fontWeight: 700, marginTop: '4px' }}>
+    @matushini/clover-view-ui
+  </div>
+</div>
+
+<div
+  style={{
+    padding: '14px 16px',
+    border: '1px solid #e6eaf2',
+    borderRadius: '10px',
+    background: '#f9fbfe',
+  }}
+>
+  <div
+    style={{
+      fontSize: '11px',
+      letterSpacing: '0.07em',
+      textTransform: 'uppercase',
+      color: '#64748b',
+      fontWeight: 700,
+    }}
+  >
+    Версия
+  </div>
+  <div style={{ fontSize: '15px', fontWeight: 700, marginTop: '4px' }}>0.2.0 · stable</div>
+</div>
+
+<div
+  style={{
+    padding: '14px 16px',
+    border: '1px solid #e6eaf2',
+    borderRadius: '10px',
+    background: '#f9fbfe',
+  }}
+>
+  <div
+    style={{
+      fontSize: '11px',
+      letterSpacing: '0.07em',
+      textTransform: 'uppercase',
+      color: '#64748b',
+      fontWeight: 700,
+    }}
+  >
+    React
+  </div>
+  <div style={{ fontSize: '15px', fontWeight: 700, marginTop: '4px' }}>19 (peer)</div>
+</div>
+
+<div
+  style={{
+    padding: '14px 16px',
+    border: '1px solid #e6eaf2',
+    borderRadius: '10px',
+    background: '#f9fbfe',
+  }}
+>
+  <div
+    style={{
+      fontSize: '11px',
+      letterSpacing: '0.07em',
+      textTransform: 'uppercase',
+      color: '#64748b',
+      fontWeight: 700,
+    }}
+  >
+    Стили
+  </div>
+  <div style={{ fontSize: '15px', fontWeight: 700, marginTop: '4px' }}>CSS Modules</div>
+</div>
+
+</div>
+
+## Установка
+
+```bash
+npm install @matushini/clover-view-ui
+```
+
+Стили подключаются один раз на приложение:
+
+```tsx
+import '@matushini/clover-view-ui/styles.css';
+```
+
+## Каналы версий
+
+| Команда                                | Канал    | Когда использовать                     |
+| -------------------------------------- | -------- | -------------------------------------- |
+| `npm i @matushini/clover-view-ui`      | `latest` | стабильные версии для продакшена       |
+| `npm i @matushini/clover-view-ui@beta` | `beta`   | предварительные версии из ветки `next` |
+
+## Что внутри
+
+| Компонент                                             | Назначение      | Состояния                                                   |
+| ----------------------------------------------------- | --------------- | ----------------------------------------------------------- |
+| [Button](?path=/docs/components-button--overview)     | кнопка действий | 4 варианта, 3 размера, `loading`, `disabled`                |
+| [Input](?path=/docs/components-input--overview)       | текстовое поле  | label, `error`, `hint`, `required`, controlled/uncontrolled |
+| [Checkbox](?path=/docs/components-checkbox--overview) | чекбокс         | `checked`, `indeterminate`, `disabled`                      |
+
+## Принципы
+
+- **Нативные элементы** — `button`, `input`, `label`; клавиатура и фокус работают из коробки.
+- **ARIA только по необходимости** — `aria-busy`, `aria-invalid`, `aria-describedby`, `aria-checked="mixed"`.
+- **Типизация вместо документации вслух** — props расширяют нативные интерфейсы, JSDoc питает таблицы на этой странице.
+- **Никаких inline-стилей** — только CSS Modules с изолированными именами классов.
+
+<Callout variant="tip" title="С чего начать">
+  Откройте [Button](?path=/docs/components-button--overview), затем вкладку **Controls** под превью
+  — все props меняются вживую, включая варианты и состояние загрузки.
+</Callout>
+
+<Callout variant="note" title="Версии">
+  Стабильная версия — тег `latest`, предварительная — `beta` (см. таблицу каналов выше). История
+  версий и changelog — в [GitHub Releases](https://github.com/Matushini97/clover-view/releases).
+</Callout>

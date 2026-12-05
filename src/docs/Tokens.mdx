@@ -1,0 +1,84 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+
+<Meta title="Основы/Цвета и токены" />
+
+# Цвета и токены
+
+Палитра библиотеки. Значения используются в CSS Modules и в теме документации.
+
+## Бренд
+
+<div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '12px', margin: '20px 0' }}>
+
+<div>
+  <div style={{ height: '64px', borderRadius: '10px', background: '#34d399' }} />
+  <div style={{ marginTop: '6px', fontSize: '13px', fontWeight: 700 }}>accent</div>
+  <div style={{ fontSize: '12px', color: '#64748b', fontFamily: 'monospace' }}>#34d399</div>
+</div>
+
+<div>
+  <div style={{ height: '64px', borderRadius: '10px', background: '#059669' }} />
+  <div style={{ marginTop: '6px', fontSize: '13px', fontWeight: 700 }}>accent-dark</div>
+  <div style={{ fontSize: '12px', color: '#64748b', fontFamily: 'monospace' }}>#059669</div>
+</div>
+
+<div>
+  <div style={{ height: '64px', borderRadius: '10px', background: '#38bdf8' }} />
+  <div style={{ marginTop: '6px', fontSize: '13px', fontWeight: 700 }}>info</div>
+  <div style={{ fontSize: '12px', color: '#64748b', fontFamily: 'monospace' }}>#38bdf8</div>
+</div>
+
+<div>
+  <div style={{ height: '64px', borderRadius: '10px', background: '#0b1220' }} />
+  <div style={{ marginTop: '6px', fontSize: '13px', fontWeight: 700 }}>ink</div>
+  <div style={{ fontSize: '12px', color: '#64748b', fontFamily: 'monospace' }}>#0b1220</div>
+</div>
+
+</div>
+
+## Семантические
+
+<div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '12px', margin: '20px 0' }}>
+
+<div>
+  <div style={{ height: '64px', borderRadius: '10px', background: '#2563eb' }} />
+  <div style={{ marginTop: '6px', fontSize: '13px', fontWeight: 700 }}>primary</div>
+  <div style={{ fontSize: '12px', color: '#64748b', fontFamily: 'monospace' }}>#2563eb</div>
+</div>
+
+<div>
+  <div style={{ height: '64px', borderRadius: '10px', background: '#dc2626' }} />
+  <div style={{ marginTop: '6px', fontSize: '13px', fontWeight: 700 }}>danger</div>
+  <div style={{ fontSize: '12px', color: '#64748b', fontFamily: 'monospace' }}>#dc2626</div>
+</div>
+
+<div>
+  <div style={{ height: '64px', borderRadius: '10px', background: '#d1d5db' }} />
+  <div style={{ marginTop: '6px', fontSize: '13px', fontWeight: 700 }}>border</div>
+  <div style={{ fontSize: '12px', color: '#64748b', fontFamily: 'monospace' }}>#d1d5db</div>
+</div>
+
+<div>
+  <div style={{ height: '64px', borderRadius: '10px', background: '#6b7280' }} />
+  <div style={{ marginTop: '6px', fontSize: '13px', fontWeight: 700 }}>muted-text</div>
+  <div style={{ fontSize: '12px', color: '#64748b', fontFamily: 'monospace' }}>#6b7280</div>
+</div>
+
+</div>
+
+## Радиусы и отступы
+
+| Токен              | Значение | Где применяется                             |
+| ------------------ | -------- | ------------------------------------------- |
+| `--radius-control` | `8px`    | кнопки, поля ввода                          |
+| `--radius-card`    | `10px`   | блоки, панели                               |
+| `--gap-control`    | `8px`    | расстояние между элементами внутри контрола |
+| `--gap-spinner`    | `8px`    | отступ спиннера в кнопке                    |
+
+## Типографика
+
+| Размер | Line-height | Где                                     |
+| ------ | ----------- | --------------------------------------- |
+| `13px` | 1.25        | `Button` size `sm`                      |
+| `14px` | 1.25        | `Button` size `md`, `Input`, `Checkbox` |
+| `16px` | 1.25        | `Button` size `lg`                      |

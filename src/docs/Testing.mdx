@@ -1,0 +1,62 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+
+<Meta title="Основы/Тестирование" />
+
+# Тестирование
+
+В проекте три уровня проверок. Все они запускаются в CI на каждый PR.
+
+| Уровень     | Инструмент               | Что проверяет                              | Команда               |
+| ----------- | ------------------------ | ------------------------------------------ | --------------------- |
+| Типы        | TypeScript               | контракты props и публичный API            | `npm run typecheck`   |
+| Поведение   | Vitest + Testing Library | рендеринг, события, состояния, доступность | `npm run test`        |
+| Внешний вид | Playwright               | пиксельные регрессии историй               | `npm run test:visual` |
+
+## Unit-тесты
+
+Проверяют поведение через доступность, а не через реализацию:
+
+```tsx
+it('loading блокирует клик', async () => {
+  const user = userEvent.setup();
+  const onClick = vi.fn();
+  render(
+    <Button loading onClick={onClick}>
+      Отправить
+    </Button>,
+  );
+
+  const button = screen.getByRole('button');
+  expect(button).toHaveAttribute('aria-busy', 'true');
+  await user.click(button);
+  expect(onClick).not.toHaveBeenCalled();
+});
+```
+
+Правила:
+
+- запросы — `getByRole`, `getByLabelText`, `getByText`;
+- события — только `userEvent`, не `fireEvent`;
+- assertions — поведение и ARIA (`toBeDisabled`, `aria-invalid`), не классы;
+- cleanup — автоматический (`vitest.setup.ts`).
+
+## Визуальные тесты
+
+Источник страниц — собранный Storybook. Окружение сравнения зафиксировано:
+
+| Параметр          | Значение                                                      |
+| ----------------- | ------------------------------------------------------------- |
+| viewport          | 800×600                                                       |
+| deviceScaleFactor | 1                                                             |
+| colorScheme       | light                                                         |
+| анимации          | отключены (`stabilize.css` + `expect.animations: 'disabled'`) |
+| шрифты            | ожидание `document.fonts.ready`                               |
+| допуск            | `maxDiffPixels: 0`                                            |
+
+Эталоны хранятся в `tests/visual/__screenshots__/` и снимаются **на ubuntu**. Локально на macOS возможен дифф ~0.01% из-за сглаживания шрифтов — источник истины CI.
+
+Обновление эталонов — только осознанно, через workflow **Update visual snapshots** в GitHub Actions.
+
+## Storybook как тестовая поверхность
+
+Истории подключены к Vitest через `@storybook/addon-vitest`: их можно запускать как тесты прямо из IDE. Аддон `@storybook/addon-a11y` дополнительно проверяет доступность в панели **Accessibility**.
