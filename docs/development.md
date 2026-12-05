@@ -247,3 +247,25 @@ import { Callout } from '../../.storybook/blocks/Callout';
 ### Переименовать docs-страницу компонента
 
 `docs.defaultName` в `.storybook/main.ts` задаёт имя вкладки документации (`Overview`). ID страницы при этом остаётся `components-<name>--overview`.
+
+### Бейдж версии в тулбаре
+
+Версия берётся из `package.json` в момент сборки manager-бандла:
+
+```ts
+// .storybook/manager.tsx
+import pkg from '../package.json';
+const VERSION = pkg.version;
+const IS_PRERELEASE = VERSION.includes('-');
+
+addons.add('clover-view-version', {
+  type: types.TOOLEXTRA, // в Storybook 10 — TOOLEXTRA, не TOOL_EXTRA
+  title: IS_PRERELEASE ? `prerelease ${VERSION}` : `v${VERSION}`,
+  render: () => createElement('a', { href: 'https://www.npmjs.com/package/...' } /* ... */),
+});
+```
+
+Два подводных камня, на которые легко наступить:
+
+1. **`types.TOOL_EXTRA` не существует** в Storybook 10 — аддон молча регистрируется под `undefined` и ничего не рендерит. Используйте `types.TOOLEXTRA`.
+2. **JSX в `manager.tsx` компилируется в глобальный `React`**, которого в manager-бандле нет. Импортируйте `createElement` из `react` и вызывайте его явно — иначе бейдж не появится без единой ошибки в консоли.
