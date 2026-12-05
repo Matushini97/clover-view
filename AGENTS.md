@@ -262,17 +262,26 @@
 
 ## Критерии готовности
 
-- [ ] Библиотека содержит минимум три типизированных React-компонента.
-- [ ] Работает сборка Rollup и генерируются типы.
-- [ ] Storybook описывает все компоненты.
-- [ ] Vitest покрывает ключевое поведение компонентов.
-- [ ] Playwright выполняет визуальные проверки стабильно.
-- [ ] PR workflow проверяет код, сборку и тесты.
-- [ ] Beta-релиз запускается вручную.
-- [ ] Stable-релиз проходит согласованный Changesets-процесс.
-- [ ] Storybook автоматически публикуется после merge в основную ветку.
-- [ ] Секреты не хранятся в репозитории.
-- [ ] README описывает разработку и релизный процесс.
+- [x] Библиотека содержит минимум три типизированных React-компонента. — Button, Input, Checkbox + типы props в `src/index.ts`
+- [x] Работает сборка Rollup и генерируются типы. — `dist/index.js` (ESM), `dist/index.d.ts`, `dist/index.css`; проверено `npm pack` и потребителем
+- [x] Storybook описывает все компоненты. — 33 stories с autodocs, https://matushini97.github.io/clover-view/
+- [x] Vitest покрывает ключевое поведение компонентов. — 63 теста (33 unit + stories), покрытие ~95%
+- [x] Playwright выполняет визуальные проверки стабильно. — 13 эталонов, стабильны в CI (ubuntu); локально macOS даёт ~0.01% диффа (задокументировано)
+- [x] PR workflow проверяет код, сборку и тесты. — `ci.yml`: Install, Lint, Typecheck, Unit tests, Build, Visual tests
+- [x] Beta-релиз запускается вручную. — `beta-release.yml` (push в `next` + `workflow_dispatch`), опубликовано `0.1.0-beta.2`
+- [x] Stable-релиз проходит согласованный Changesets-процесс. — `release.yml`: Release PR → publish `latest` + git-тег + GitHub Release; опубликовано `0.2.0`
+- [x] Storybook автоматически публикуется после merge в основную ветку. — `deploy-storybook.yml` → GitHub Pages
+- [x] Секреты не хранятся в репозитории. — публикация через OIDC Trusted Publishing, секреты не используются
+- [x] README описывает разработку и релизный процесс. — README + `docs/architecture.md`, `docs/development.md`, `docs/release-process.md`, `docs/repository-setup.md`
+
+## Итоговое состояние
+
+| Артефакт       | Ссылка                                                         |
+| -------------- | -------------------------------------------------------------- |
+| npm (stable)   | https://www.npmjs.com/package/@matushini/clover-view-ui        |
+| npm-теги       | `latest → 0.2.0`, `beta → 0.1.0-beta.2`                        |
+| Storybook      | https://matushini97.github.io/clover-view/                     |
+| GitHub Release | https://github.com/Matushini97/clover-view/releases/tag/v0.2.0 |
 
 ## Правила работы агента
 
