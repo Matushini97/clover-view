@@ -1,0 +1,135 @@
+/* Фирменный стиль docs-страниц Storybook. */
+:root {
+  --cv-accent: #059669;
+  --cv-accent-soft: #d1fae5;
+  --cv-info: #0284c7;
+  --cv-ink: #0f172a;
+  --cv-muted: #64748b;
+  --cv-surface: #f5f7fb;
+  --cv-line: #e6eaf2;
+  --cv-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+/* Заголовок страницы компонента */
+.sbdocs .sbdocs-title {
+  font-size: 2.35rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  color: var(--cv-ink);
+  margin-bottom: 0.35rem;
+}
+
+.sbdocs .sbdocs-subtitle {
+  font-size: 1.02rem;
+  line-height: 1.65;
+  color: var(--cv-muted);
+  max-width: 74ch;
+}
+
+/* Подзаголовки разделов документации */
+.sbdocs h2 {
+  font-size: 1.2rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--cv-ink);
+  margin-top: 2.4rem;
+  padding-top: 1.1rem;
+  border-top: 1px solid var(--cv-line);
+}
+
+.sbdocs h2::before {
+  content: '';
+  display: inline-block;
+  width: 0.55rem;
+  height: 0.55rem;
+  margin-right: 0.6rem;
+  border-radius: 2px;
+  background: linear-gradient(135deg, #34d399, #38bdf8);
+}
+
+/* Таблицы props */
+.sbdocs table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.88rem;
+}
+
+.sbdocs table thead th {
+  text-align: left;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--cv-muted);
+  background: var(--cv-surface);
+  border-bottom: 1px solid var(--cv-line);
+  padding: 0.6rem 0.75rem;
+}
+
+.sbdocs table tbody td {
+  padding: 0.55rem 0.75rem;
+  border-bottom: 1px solid #f1f4f9;
+  vertical-align: top;
+}
+
+.sbdocs table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+/* Код и типы */
+.sbdocs code {
+  font-family: var(--cv-mono);
+  font-size: 0.84em;
+  padding: 0.12em 0.4em;
+  border-radius: 5px;
+  background: #eef2f8;
+  color: #0b1220;
+}
+
+.sbdocs pre,
+.sbdocs pre.prismjs {
+  border-radius: 10px !important;
+  border: 1px solid var(--cv-line);
+  font-size: 0.84rem;
+}
+
+/* Блоки-превью истории */
+.sbdocs .sbdocs-preview {
+  border: 1px solid var(--cv-line);
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 1px 2px rgb(15 23 42 / 4%);
+}
+
+/* Ссылки */
+.sbdocs a {
+  color: var(--cv-info);
+  text-decoration: none;
+  border-bottom: 1px solid rgb(2 132 199 / 25%);
+}
+
+.sbdocs a:hover {
+  border-bottom-color: var(--cv-info);
+}
+
+/* Заголовок документации и лид-абзац */
+.sbdocs .sbdocs-title + p,
+.sbdocs .sbdocs-subtitle + p {
+  font-size: 1.02rem;
+  line-height: 1.7;
+}
+
+/* Списки в документации */
+.sbdocs ul,
+.sbdocs ol {
+  line-height: 1.75;
+}
+
+.sbdocs li {
+  margin-bottom: 0.3rem;
+}
+
+/* Разделитель между блоком props и примерами */
+.sbdocs .docblock-argstable {
+  margin-top: 0.5rem;
+}

@@ -1,0 +1,63 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+
+<Meta title="Основы/Доступность" />
+
+# Доступность
+
+Все компоненты построены на нативных элементах. Ниже — что именно поддерживается.
+
+## Клавиатура
+
+| Компонент  | Клавиши                                         |
+| ---------- | ----------------------------------------------- |
+| `Button`   | `Tab` — фокус, `Enter` / `Space` — нажатие      |
+| `Input`    | `Tab` — фокус, ввод текста, `Shift+Tab` — назад |
+| `Checkbox` | `Tab` — фокус, `Space` — переключение           |
+
+## Фокус
+
+У всех интерактивных элементов есть видимый индикатор фокуса (`:focus-visible`):
+
+```css
+.button:focus-visible {
+  outline: 2px solid #3b82f6;
+  outline-offset: 2px;
+}
+```
+
+## ARIA-атрибуты
+
+| Атрибут                | Где                            | Зачем                                     |
+| ---------------------- | ------------------------------ | ----------------------------------------- |
+| `aria-busy="true"`     | `Button` в состоянии `loading` | сообщает скринридеру о загрузке           |
+| `aria-invalid="true"`  | `Input` с `error`              | помечает поле невалидным                  |
+| `aria-describedby`     | `Input`                        | связывает поле с текстом ошибки/подсказки |
+| `role="alert"`         | `Input` с `error`              | объявляет ошибку сразу при появлении      |
+| `aria-checked="mixed"` | `Checkbox` с `indeterminate`   | промежуточное состояние                   |
+
+## Связь label и поля
+
+`Input` и `Checkbox` используют `useId` для генерации `id`, если он не передан:
+
+```tsx
+<label htmlFor={inputId}>{label}</label>
+<input id={inputId} aria-describedby={`${inputId}-error`} />
+```
+
+Декоративная звёздочка `required` помечена `aria-hidden="true"` — не попадает в accessible name.
+
+## Движение
+
+Анимации отключаются при `prefers-reduced-motion: reduce`:
+
+```css
+@media (prefers-reduced-motion: reduce) {
+  .button {
+    transition: none;
+  }
+}
+```
+
+## Проверка
+
+В панели **Accessibility** (вкладка внизу превью) отображаются нарушения a11y для каждой истории. Allure-подобный отчёт строится аддоном `@storybook/addon-a11y`.

@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 28" width="128" height="28" role="img" aria-label="clover view UI">
+  <defs>
+    <linearGradient id="cv-ui-clover" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#34d399" />
+      <stop offset="100%" stop-color="#38bdf8" />
+    </linearGradient>
+  </defs>
+  <g fill="url(#cv-ui-clover)">
+    <circle cx="14" cy="9" r="5.4" />
+    <circle cx="14" cy="19" r="5.4" />
+    <circle cx="9" cy="14" r="5.4" />
+    <circle cx="19" cy="14" r="5.4" />
+  </g>
+  <circle cx="14" cy="14" r="2.1" fill="#0b1220" />
+  <text x="32" y="18.5" font-family="Inter, ui-sans-serif, system-ui, sans-serif" font-size="13" font-weight="700" fill="#e2e8f0">clover</text>
+  <text x="80" y="18.5" font-family="Inter, ui-sans-serif, system-ui, sans-serif" font-size="13" font-weight="500" fill="#34d399">view</text>
+  <text x="110" y="18.5" font-family="Inter, ui-sans-serif, system-ui, sans-serif" font-size="10" font-weight="600" letter-spacing="0.08em" fill="#94a3b8">UI</text>
+</svg>

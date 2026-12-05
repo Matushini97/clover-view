@@ -208,3 +208,42 @@ npm run changeset
 ## Публикация документации
 
 Storybook деплоится автоматически при merge в `main`: https://matushini97.github.io/clover-view/
+
+## Кастомизация Storybook
+
+Оформление вынесено в отдельные файлы — правьте их, не трогая истории компонентов:
+
+| Файл                         | Что менять                                                           |
+| ---------------------------- | -------------------------------------------------------------------- |
+| `.storybook/theme.ts`        | палитра (`brand`), тема UI (`managerTheme`), тема docs (`docsTheme`) |
+| `.storybook/manager.ts`      | корневые группы сайдбара, видимость кнопок тулбара                   |
+| `.storybook/public/logo.svg` | логотип в шапке                                                      |
+| `.storybook/storybook.css`   | типографика и таблицы документации                                   |
+| `.storybook/preview.tsx`     | `storySort`, viewport'ы, backgrounds, controls, a11y                 |
+| `.storybook/main.ts`         | список addon'ов, `staticDirs`, `reactDocgen`                         |
+
+### Добавить страницу документации
+
+Создайте `src/docs/MyPage.mdx`:
+
+```mdx
+import { Meta } from '@storybook/addon-docs/blocks';
+
+<Meta title="Основы/Моя страница" />
+
+# Моя страница
+```
+
+`main.ts` подхватывает `src/docs/*.mdx` автоматически. Для акцентированного блока — `Callout`:
+
+```mdx
+import { Callout } from '../../.storybook/blocks/Callout';
+
+<Callout variant="tip" title="Подсказка">
+  Короткий текст.
+</Callout>
+```
+
+### Переименовать docs-страницу компонента
+
+`docs.defaultName` в `.storybook/main.ts` задаёт имя вкладки документации (`Overview`). ID страницы при этом остаётся `components-<name>--overview`.
