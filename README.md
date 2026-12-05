@@ -203,4 +203,12 @@ Workflow `deploy-storybook.yml`: сборка с `STORYBOOK_BASE=/clover-view/` 
 
 Первичная настройка (однократно): Settings → **Pages** → Source: **GitHub Actions**.
 
-Подробная схема CI/CD — в [docs/cicd-theory.md](docs/cicd-theory.md).
+## Документация проекта
+
+| Документ                                             | Содержание                                                                   |
+| ---------------------------------------------------- | ---------------------------------------------------------------------------- |
+| [docs/architecture.md](docs/architecture.md)         | структура проекта, слои, публичный API, сборка                               |
+| [docs/development.md](docs/development.md)           | локальный запуск, добавление компонента, unit/visual тесты, changeset        |
+| [docs/release-process.md](docs/release-process.md)   | SemVer, beta/stable-релизы, dist-tags, guard'ы                               |
+| [docs/repository-setup.md](docs/repository-setup.md) | настройка Actions, Pages, Trusted Publishing, branch protection, ограничения |
+| [docs/cicd-theory.md](docs/cicd-theory.md)           | конспект по CI/CD: GitHub Actions vs GitLab CI, SemVer                       |
